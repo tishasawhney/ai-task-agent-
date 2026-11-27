@@ -8,6 +8,9 @@ type SidebarProps = {
   /** Mobile only: whether the slide-in drawer is open. Always visible on desktop. */
   open: boolean;
   onClose: () => void;
+  /** Whether the AI assistant panel is open, and how to toggle it. */
+  assistantOpen: boolean;
+  onToggleAssistant: () => void;
 };
 
 /**
@@ -15,7 +18,7 @@ type SidebarProps = {
  * - Desktop (lg and up): fixed on the left, always visible.
  * - Mobile/tablet: hidden off-screen, slides in when `open` is true.
  */
-export function Sidebar({ open, onClose }: SidebarProps) {
+export function Sidebar({ open, onClose, assistantOpen, onToggleAssistant }: SidebarProps) {
   return (
     <>
       {/* Dark overlay behind the drawer on small screens; clicking it closes the drawer. */}
@@ -63,17 +66,23 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <DashboardIcon className="size-4" />
             Dashboard
           </Link>
-          {/* The AI assistant arrives in a later phase; shown disabled for now. */}
-          <span
-            aria-disabled="true"
-            className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 dark:text-zinc-500"
+          <button
+            type="button"
+            onClick={() => {
+              onToggleAssistant();
+              onClose(); // close the mobile drawer
+            }}
+            aria-pressed={assistantOpen}
+            aria-controls="assistant-panel"
+            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+              assistantOpen
+                ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300"
+                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            }`}
           >
             <SparklesIcon className="size-4" />
             AI Assistant
-            <span className="ml-auto rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-              Soon
-            </span>
-          </span>
+          </button>
         </nav>
 
         <div className="border-t border-zinc-200 p-4 dark:border-zinc-800">

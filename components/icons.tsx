@@ -130,6 +130,17 @@ export const RefreshIcon = (p: IconProps) => (
   </BaseIcon>
 );
 
+export const SendIcon = (p: IconProps) => (
+  <BaseIcon {...p}>
+    <path d="M5 12h13M12 5l7 7-7 7" />
+  </BaseIcon>
+);
+export const ChatIcon = (p: IconProps) => (
+  <BaseIcon {...p}>
+    <path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z" />
+  </BaseIcon>
+);
+
 /** Animated loading spinner. */
 export function Spinner({ className = "size-4" }: { className?: string }) {
   return (
