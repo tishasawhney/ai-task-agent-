@@ -1,0 +1,32 @@
+// Prisma schema: the single source of truth for our database structure.
+// Docs: https://pris.ly/d/prisma-schema
+
+// Generates a fully typed TypeScript client into app/generated/prisma.
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+// We use SQLite: the whole database is one local file. The connection URL is
+// configured in prisma7.config.ts (CLI) and lib/prisma.ts (app runtime).
+datasource db {
+  provider = "sqlite"
+}
+
+// Allowed priority values. Prisma turns this into a TypeScript union type,
+// and rejects any other value before it reaches the database.
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model Task {
+  id          Int      @id @default(autoincrement()) // 1, 2, 3… easy for humans and the AI to reference
+  title       String
+  description String? // "?" = optional (nullable)
+  priority    Priority @default(MEDIUM)
+  completed   Boolean  @default(false)
+  createdAt   DateTime @default(now()) // set once when the row is inserted
+  updatedAt   DateTime @updatedAt // Prisma refreshes this on every update
+}
