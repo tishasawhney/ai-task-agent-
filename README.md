@@ -40,9 +40,11 @@ npm run dev                      # http://localhost:3000
 
 **Free tier note:** Google states that content sent on the Gemini free tier may be used to improve its products. Don't send sensitive information while using a free-tier key.
 
-### Mock mode test tags
+### Mock (demo) mode
 
-In mock mode, type these in the chat to exercise the agent without a real model:
+In mock mode the assistant is a small rule-based stand-in for Gemini. It replies naturally to greetings, "how are you", "what can you do", thanks and goodbyes. It also handles simple task requests by calling the real tools, for example "Add a high-priority task to learn React", "Show my pending tasks", "Mark learn React as done", "Delete the task about the dashboard". The chat shows "Demo mode"; the API response has `"mode": "mock"`.
+
+For automated tests, these developer tags force specific behaviour:
 
 - `[mock-tool:create_task {"title":"Try me","priority":"high"}]`: one tool call
 - `[mock-tool:get_tasks {}] [mock-tool:update_task {"id":2,"completed":true}]`: two rounds
