@@ -2,27 +2,28 @@ import type { NextRequest } from "next/server";
 import { errorResponse, parseOrThrow } from "@/lib/errors";
 import { runChat } from "@/lib/chat";
 import { getAIConfig } from "@/lib/gemini";
+import { AGENT_INSTRUCTION, TASK_TOOLS, getPendingConfirmations } from "@/lib/agent";
 import { ChatRequestSchema } from "@/lib/validation";
 
 /**
- * POST /api/chat
+ * POST /api/chat: talk to the AI task agent.
  *
- * Request:  { "messages": [ { "role": "user", "content": "Hi!" }, … ] }
- * Response: { "message": { "role": "assistant", "content": "…" },
- *             "model": "gemini-3.5-flash-lite", "mode": "mock" | "live" }
+ * Request:  { "messages": [ { "role": "user", "content": "Add a task to call Sam" }, … ] }
+ * Response: {
+ *   "message": { "role": "assistant", "content": "Done! I created …" },
+ *   "model": "gemini-3.5-flash-lite",
+ *   "mode": "mock" | "live",
+ *   "toolCalls": [ { "name": "create_task", "ok": true }, … ],        // what the agent did
+ *   "pendingConfirmations": [ { "type": "delete_task", "task": { "id": 3, "title": "…" } } ]
+ * }
  *
- * Flow: browser -> this route (server) -> Gemini (or the offline mock) -> browser.
+ * - toolCalls lets the UI refresh the dashboard after the agent changes tasks.
+ * - pendingConfirmations: deletions the AI REQUESTED. Nothing is deleted until
+ *   the user confirms in the UI, which calls DELETE /api/tasks/:id.
+ *
+ * Flow: browser -> this route -> Gemini (or the offline mock) <-> task tools -> browser.
  * The browser never talks to Gemini directly and never sees the API key.
- *
- * The server is "stateless": the browser sends the whole conversation each
- * time, because the model only knows what's in the current request.
- *
- * Phase 5: plain chat (no tools yet). Phase 6 passes task tools to runChat().
  */
-
-const SYSTEM_INSTRUCTION = `You are the assistant inside "AI Task Agent", a task management app.
-Be concise, friendly and practical. Help the user plan, prioritise and break down their work.
-You cannot view or change the user's tasks yet; if asked to, explain that this ability is coming soon.`;
 
 export async function POST(request: NextRequest) {
   try {
@@ -33,12 +34,22 @@ export async function POST(request: NextRequest) {
     // 2. Read the AI settings (503 if AI_MODE is invalid).
     const { mode, model } = getAIConfig();
 
-    // 3. Run the conversation (mock or live; errors become friendly AppErrors).
-    const { text } = await runChat({ messages, systemInstruction: SYSTEM_INSTRUCTION });
+    // 3. Run the agent: the model may call tools for several rounds before answering.
+    const { text, toolCalls } = await runChat({
+      messages,
+      systemInstruction: AGENT_INSTRUCTION,
+      tools: TASK_TOOLS,
+      maxRounds: 6,
+    });
 
-    // 4. Same JSON shape as before, plus `mode` so it's always clear whether
-    //    the reply came from the real AI or the offline mock.
-    return Response.json({ message: { role: "assistant", content: text }, model, mode });
+    // 4. Reply. Tool results stay on the server; the UI only needs a summary.
+    return Response.json({
+      message: { role: "assistant", content: text },
+      model,
+      mode,
+      toolCalls: toolCalls.map(({ name, ok, error }) => ({ name, ok, ...(error ? { error } : {}) })),
+      pendingConfirmations: getPendingConfirmations(toolCalls),
+    });
   } catch (error) {
     return errorResponse(error);
   }
