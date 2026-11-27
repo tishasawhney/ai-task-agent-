@@ -100,6 +100,36 @@ export async function deleteTask(id: number): Promise<Task> {
   return data.task;
 }
 
+// ---------------- AI chat ----------------
+
+/** One message of the conversation, as POST /api/chat expects it. */
+export type ChatMessagePayload = { role: "user" | "assistant"; content: string };
+
+/** What the agent did during a reply (results stay on the server). */
+export type ToolCallSummary = { name: string; ok: boolean; error?: string };
+
+/** A deletion the AI requested; nothing is deleted until the user confirms. */
+export type PendingConfirmation = { type: "delete_task"; task: { id: number; title: string } };
+
+export type ChatResponse = {
+  message: { role: "assistant"; content: string };
+  model: string;
+  mode: "mock" | "live";
+  toolCalls: ToolCallSummary[];
+  pendingConfirmations: PendingConfirmation[];
+};
+
+/**
+ * Send the whole conversation to the AI agent. The server is stateless, so
+ * the browser keeps the history and sends it every time.
+ */
+export async function sendChat(messages: ChatMessagePayload[]): Promise<ChatResponse> {
+  return request<ChatResponse>("/api/chat", {
+    method: "POST",
+    body: JSON.stringify({ messages }),
+  });
+}
+
 /** Turn any thrown value into a message we can show to the user. */
 export function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;

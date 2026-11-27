@@ -9,7 +9,8 @@ import { TaskToolbar, type PriorityFilter, type StatusFilter } from "@/component
 import { TaskItem } from "@/components/TaskItem";
 import { TaskFormDialog } from "@/components/TaskFormDialog";
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
-import { AlertIcon, CircleCheckIcon, ListIcon, MenuIcon, PlusIcon, RefreshIcon, SparklesIcon, Spinner, XIcon } from "@/components/icons";
+import { ChatPanel } from "@/components/ChatPanel";
+import { AlertIcon, ChatIcon, CircleCheckIcon, ListIcon, MenuIcon, PlusIcon, RefreshIcon, SparklesIcon, Spinner, XIcon } from "@/components/icons";
 import { buttonPrimary, buttonSecondary, card } from "@/components/styles";
 
 /**
@@ -47,6 +48,7 @@ export function Dashboard() {
   const [togglingIds, setTogglingIds] = useState<number[]>([]);
   const [toast, setToast] = useState<Toast>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   // ---- Effect: load tasks from the API when the page opens (and on "Retry") ----
   // useEffect runs AFTER the component appears on screen. The [reloadCount]
@@ -81,6 +83,19 @@ export function Dashboard() {
 
   function showToast(kind: "success" | "error", message: string) {
     setToast({ id: Date.now(), kind, message });
+  }
+
+  /**
+   * Reload tasks quietly (no loading spinner). Called by the chat panel after
+   * the AI agent creates or updates tasks, or after a confirmed deletion.
+   */
+  async function refreshTasks() {
+    try {
+      setTasks(await api.fetchTasks());
+      setLoad({ status: "ready" });
+    } catch (error) {
+      showToast("error", `Couldn’t refresh tasks: ${api.getErrorMessage(error)}`);
+    }
   }
 
   function retryLoad() {
@@ -146,9 +161,14 @@ export function Dashboard() {
   // ---- Render: describe what the UI should look like for the current state ----
   return (
     <div className="flex flex-1">
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        assistantOpen={assistantOpen}
+        onToggleAssistant={() => setAssistantOpen((isOpen) => !isOpen)}
+      />
 
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
+      <div className={`flex min-w-0 flex-1 flex-col transition-[padding] duration-200 lg:pl-64 ${assistantOpen ? "xl:pr-[420px]" : ""}`}>
         {/* Top bar: only on small screens, with a button that opens the sidebar */}
         <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-zinc-200 bg-white/80 px-4 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/80 lg:hidden">
           <button
@@ -167,6 +187,15 @@ export function Dashboard() {
             </div>
             <span className="font-semibold tracking-tight">AI Task Agent</span>
           </div>
+          <button
+            type="button"
+            onClick={() => setAssistantOpen(true)}
+            aria-label="Open AI assistant"
+            aria-controls="assistant-panel"
+            className="ml-auto rounded-lg p-1.5 text-indigo-600 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-500/10"
+          >
+            <ChatIcon className="size-5" />
+          </button>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
@@ -177,10 +206,22 @@ export function Dashboard() {
                 Track, prioritise and complete your work.
               </p>
             </div>
-            <button type="button" onClick={() => setForm({ mode: "create" })} className={buttonPrimary}>
-              <PlusIcon className="size-4" />
-              New task
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setAssistantOpen((isOpen) => !isOpen)}
+                aria-pressed={assistantOpen}
+                aria-controls="assistant-panel"
+                className={`${buttonSecondary} flex-1 sm:flex-none`}
+              >
+                <SparklesIcon className="size-4 text-indigo-500" />
+                Ask AI
+              </button>
+              <button type="button" onClick={() => setForm({ mode: "create" })} className={`${buttonPrimary} flex-1 sm:flex-none`}>
+                <PlusIcon className="size-4" />
+                New task
+              </button>
+            </div>
           </div>
 
           {/* Conditional rendering: show different UI for loading / error / ready */}
@@ -269,6 +310,16 @@ export function Dashboard() {
         </main>
       </div>
 
+      {/* AI assistant. Below xl it slides over the page with a backdrop; on xl it sits beside the dashboard. */}
+      <div
+        onClick={() => setAssistantOpen(false)}
+        aria-hidden="true"
+        className={`fixed inset-0 z-40 bg-zinc-950/40 backdrop-blur-sm transition-opacity xl:hidden ${
+          assistantOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      />
+      <ChatPanel open={assistantOpen} onClose={() => setAssistantOpen(false)} onTasksChanged={refreshTasks} />
+
       {/* Dialogs are rendered only while open. A new `key` gives a fresh form each time. */}
       {form && (
         <TaskFormDialog
@@ -291,7 +342,7 @@ export function Dashboard() {
         <div
           key={toast.id}
           role={toast.kind === "error" ? "alert" : "status"}
-          className={`fixed right-4 bottom-4 left-4 z-50 flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium shadow-lg sm:left-auto sm:max-w-sm ${
+          className={`fixed left-4 z-50 flex ${assistantOpen ? "right-4 bottom-28 sm:right-[436px] sm:bottom-4" : "right-4 bottom-4"} items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium shadow-lg sm:left-auto sm:max-w-sm ${
             toast.kind === "success"
               ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
               : "bg-rose-600 text-white"
