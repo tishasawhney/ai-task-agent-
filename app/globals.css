@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
-/* lib/ holds server logic only (no styling). Excluding it stops Tailwind from
-   turning text like "[mock-error:quota]" in comments into junk CSS rules. */
+/* Tailwind scans project files for class names. lib/ (server logic) and the
+   README contain no styling, but their mock-mode test tags look like Tailwind's
+   arbitrary-property syntax and would become junk CSS rules, so skip them. */
 @source not "../lib";
+@source not "../README.md";
 
 /*
  * Theme switching: Tailwind's `dark:` classes apply when <html data-theme="dark">.
