@@ -8,7 +8,13 @@ import { z } from "zod";
  * A predictable shape means the frontend (and the AI agent) can always read
  * error.message without guessing.
  */
-export type ErrorCode = "VALIDATION_ERROR" | "INVALID_JSON" | "NOT_FOUND" | "INTERNAL_ERROR";
+export type ErrorCode =
+  | "VALIDATION_ERROR"
+  | "INVALID_JSON"
+  | "NOT_FOUND"
+  | "INTERNAL_ERROR"
+  | "AI_NOT_CONFIGURED" // AI settings missing or invalid on the server (e.g. GEMINI_API_KEY)
+  | "AI_SERVICE_ERROR"; // the AI provider rejected the request, rate-limited us, or was unreachable
 
 export type ErrorBody = {
   error: { code: ErrorCode; message: string; details?: unknown };

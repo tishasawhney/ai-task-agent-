@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* lib/ holds server logic only (no styling). Excluding it stops Tailwind from
+   turning text like "[mock-error:quota]" in comments into junk CSS rules. */
+@source not "../lib";
+
 /*
  * Theme switching: Tailwind's `dark:` classes apply when <html data-theme="dark">.
  * The attribute is set by the inline script in app/layout.tsx (before first paint)
