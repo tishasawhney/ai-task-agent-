@@ -197,7 +197,7 @@ export function ChatPanel({ open, onClose, onTasksChanged }: ChatPanelProps) {
                 className={`size-1.5 rounded-full ${connection.mode === "live" ? "bg-emerald-500" : "bg-amber-500"}`}
                 aria-hidden="true"
               />
-              {connection.mode === "live" ? `Live · ${connection.model}` : "Mock mode (offline test replies)"}
+              {connection.mode === "live" ? `Powered by Gemini · ${connection.model}` : "Demo mode"}
             </p>
           ) : (
             <p className="text-xs text-zinc-500 dark:text-zinc-400">Manage tasks by chatting</p>
