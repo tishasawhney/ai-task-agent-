@@ -4,6 +4,7 @@ import { runChat } from "@/lib/chat";
 import { getAIConfig } from "@/lib/gemini";
 import { AGENT_INSTRUCTION, TASK_TOOLS, getPendingConfirmations } from "@/lib/agent";
 import { ChatRequestSchema } from "@/lib/validation";
+import { RATE_LIMITS, enforceRateLimit } from "@/lib/rate-limit";
 
 /**
  * POST /api/chat: talk to the AI task agent.
@@ -27,6 +28,9 @@ import { ChatRequestSchema } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
   try {
+    // 0. Public demo protection: limit AI messages per visitor (429 when exceeded).
+    await enforceRateLimit(request, RATE_LIMITS.chatPerMinute, RATE_LIMITS.chatPerDay);
+
     // 1. Validate the input (400 for bad JSON or invalid messages).
     const body: unknown = await request.json();
     const { messages } = parseOrThrow(ChatRequestSchema, body);

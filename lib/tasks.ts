@@ -1,6 +1,6 @@
 import { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { NotFoundError, parseOrThrow } from "@/lib/errors";
+import { AppError, NotFoundError, parseOrThrow } from "@/lib/errors";
 import {
   CreateTaskSchema,
   TaskFilterSchema,
@@ -54,9 +54,22 @@ export async function getTask(id: unknown) {
   return task;
 }
 
+/**
+ * Maximum number of tasks the database may hold. Protects the public demo
+ * from being flooded. Configurable with the MAX_TASKS environment variable.
+ */
+const MAX_TASKS = Number(process.env.MAX_TASKS) || 100;
+
 /** Create a task from validated input. */
 export async function createTask(input: unknown) {
   const data = parseOrThrow(CreateTaskSchema, input);
+  if ((await prisma.task.count()) >= MAX_TASKS) {
+    throw new AppError(
+      409,
+      "LIMIT_REACHED",
+      `This demo holds at most ${MAX_TASKS} tasks. Delete some tasks before adding new ones.`,
+    );
+  }
   return prisma.task.create({ data });
 }
 

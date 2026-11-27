@@ -381,6 +381,11 @@ export function ChatPanel({ open, onClose, onTasksChanged }: ChatPanelProps) {
         <p className="mt-1.5 px-1 text-[11px] text-zinc-400 dark:text-zinc-500">
           Enter to send · Shift+Enter for a new line · AI can make mistakes
         </p>
+        {process.env.NEXT_PUBLIC_PUBLIC_DEMO === "true" && (
+          <p className="mt-0.5 px-1 text-[11px] text-zinc-400 dark:text-zinc-500">
+            Public demo: messages are processed by Google Gemini. Don&apos;t share personal or sensitive information.
+          </p>
+        )}
       </div>
     </aside>
   );

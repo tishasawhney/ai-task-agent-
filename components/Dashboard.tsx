@@ -205,6 +205,11 @@ export function Dashboard() {
               <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                 Track, prioritise and complete your work.
               </p>
+              {process.env.NEXT_PUBLIC_PUBLIC_DEMO === "true" && (
+                <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/30">
+                  Public demo · everyone shares this task list, so please don&apos;t add personal information
+                </p>
+              )}
             </div>
             <div className="flex gap-2">
               <button

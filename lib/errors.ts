@@ -14,7 +14,9 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "INTERNAL_ERROR"
   | "AI_NOT_CONFIGURED" // AI settings missing or invalid on the server (e.g. GEMINI_API_KEY)
-  | "AI_SERVICE_ERROR"; // the AI provider rejected the request, rate-limited us, or was unreachable
+  | "AI_SERVICE_ERROR" // the AI provider rejected the request, rate-limited us, or was unreachable
+  | "RATE_LIMITED" // this visitor sent too many requests (public demo protection)
+  | "LIMIT_REACHED"; // a demo capacity limit, e.g. maximum number of tasks
 
 export type ErrorBody = {
   error: { code: ErrorCode; message: string; details?: unknown };

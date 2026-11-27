@@ -51,6 +51,28 @@ For automated tests, these developer tags force specific behaviour:
 - `[mock-tool:delete_task {"id":2}]`: shows the delete confirmation card
 - `[mock-error:quota]` (also `auth`, `forbidden`, `model`, `overloaded`, `timeout`): simulated Gemini errors
 
+## Deployment (Vercel + Turso)
+
+The public demo runs on **Vercel** (Next.js hosting, HTTPS, auto-deploys from GitHub `main`) with a hosted **Turso** database (SQLite-compatible, so the same schema and migrations work).
+
+```
+Browser ──HTTPS──► Vercel (Next.js: pages + /api route handlers, serverless)
+                      ├──► Turso (libSQL database: tasks + rate-limit counters)
+                      └──► Google Gemini API (server-side only)
+```
+
+**One-time setup**
+
+1. Create a Turso database and a read/write token at [turso.tech](https://turso.tech).
+2. Put `DATABASE_URL` (the `libsql://…` URL) and `DATABASE_AUTH_TOKEN` in `.env.production.local` (gitignored).
+3. Apply the migrations: `npm run db:deploy`. Optionally add sample tasks:
+   `npx tsx --env-file=.env.production.local prisma/seed.ts` (this replaces all tasks).
+4. Import the GitHub repository in [Vercel](https://vercel.com/new), add the production environment variables (see `.env.example`), and deploy.
+
+**Redeploying:** merge a verified branch into `main` and push. Vercel builds and deploys automatically. Pushing any other branch creates a preview deployment. If a change adds a migration, run `npm run db:deploy` **before** merging.
+
+**Public demo protections:** per-visitor rate limits stored in the database (10 AI messages/minute and 100/day, 30 task changes/minute), a cap on the total number of tasks (`MAX_TASKS`), security headers, and visitor IPs stored only as salted hashes. The AI still can never delete a task without a human click.
+
 ## Scripts
 
 | Command | What it does |
@@ -61,6 +83,7 @@ For automated tests, these developer tags force specific behaviour:
 | `npm run typecheck` | Generates Next.js route types (`next typegen`), then runs `tsc --noEmit` |
 | `npx prisma studio` | Browse and edit the database in the browser |
 | `npx prisma db seed` | Reset the database to the sample tasks |
+| `npm run db:deploy` | Apply migrations to the production (Turso) database |
 
 ## REST API
 

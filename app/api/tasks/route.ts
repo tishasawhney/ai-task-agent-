@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { errorResponse } from "@/lib/errors";
 import { createTask, listTasks } from "@/lib/tasks";
+import { RATE_LIMITS, enforceRateLimit } from "@/lib/rate-limit";
 
 /**
  * Route Handler for the collection URL: /api/tasks
@@ -46,6 +47,7 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
+    await enforceRateLimit(request, RATE_LIMITS.writesPerMinute);
     const body: unknown = await request.json();
     const task = await createTask(body);
     return Response.json({ task }, { status: 201 });

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { errorResponse } from "@/lib/errors";
 import { deleteTask, getTask, updateTask } from "@/lib/tasks";
+import { RATE_LIMITS, enforceRateLimit } from "@/lib/rate-limit";
 
 /**
  * Route Handler for a single task: /api/tasks/:id
@@ -28,6 +29,7 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/api/tasks/[
 /** PATCH /api/tasks/:id   body: any subset of { title, description, priority, completed } */
 export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/tasks/[id]">) {
   try {
+    await enforceRateLimit(request, RATE_LIMITS.writesPerMinute);
     const { id } = await ctx.params;
     const body: unknown = await request.json();
     const task = await updateTask(id, body);
@@ -42,8 +44,9 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/tasks/
  * Returns the deleted task so the UI (or AI) can say what was removed.
  * Confirmation happens BEFORE this request, in the UI dialog or the AI chat.
  */
-export async function DELETE(_request: NextRequest, ctx: RouteContext<"/api/tasks/[id]">) {
+export async function DELETE(request: NextRequest, ctx: RouteContext<"/api/tasks/[id]">) {
   try {
+    await enforceRateLimit(request, RATE_LIMITS.writesPerMinute);
     const { id } = await ctx.params;
     const task = await deleteTask(id);
     return Response.json({ task });
