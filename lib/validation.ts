@@ -74,9 +74,37 @@ export const TaskFilterSchema = z.strictObject({
   search: z.string().trim().max(200, "Search must be 200 characters or fewer").optional(),
 });
 
+/**
+ * Chat request from the browser: the conversation so far.
+ * Only "user" and "assistant" roles are accepted. The browser may NOT send
+ * "system"/"developer" messages: those carry our instructions to the AI, and
+ * letting a client inject them would let anyone rewrite the assistant's rules.
+ */
+export const ChatMessageSchema = z.strictObject({
+  role: z.enum(["user", "assistant"], { error: 'Message role must be "user" or "assistant"' }),
+  content: z
+    .string({ error: "Message content must be a string" })
+    .trim()
+    .min(1, "Message cannot be empty")
+    .max(4000, "Message must be 4000 characters or fewer"),
+});
+
+export const ChatRequestSchema = z
+  .strictObject({
+    messages: z
+      .array(ChatMessageSchema, { error: "messages must be an array" })
+      .min(1, "Send at least one message")
+      .max(50, "Conversation is too long (max 50 messages). Start a new chat."),
+  })
+  .refine((body) => body.messages.at(-1)?.role === "user", {
+    error: "The last message must be from the user",
+    path: ["messages"],
+  });
+
 // Types inferred from the schemas: one source of truth, no duplicate interfaces.
 // z.input = what callers may send; z.output = cleaned data after validation.
 export type Priority = (typeof PRIORITIES)[number];
 export type CreateTaskInput = z.input<typeof CreateTaskSchema>;
 export type UpdateTaskInput = z.input<typeof UpdateTaskSchema>;
 export type TaskFilters = z.input<typeof TaskFilterSchema>;
+export type ChatMessage = z.output<typeof ChatMessageSchema>;
