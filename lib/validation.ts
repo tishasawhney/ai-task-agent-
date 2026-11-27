@@ -102,9 +102,6 @@ export const ChatRequestSchema = z
   });
 
 // Types inferred from the schemas: one source of truth, no duplicate interfaces.
-// z.input = what callers may send; z.output = cleaned data after validation.
+// z.output = cleaned data after validation.
 export type Priority = (typeof PRIORITIES)[number];
-export type CreateTaskInput = z.input<typeof CreateTaskSchema>;
-export type UpdateTaskInput = z.input<typeof UpdateTaskSchema>;
-export type TaskFilters = z.input<typeof TaskFilterSchema>;
 export type ChatMessage = z.output<typeof ChatMessageSchema>;
